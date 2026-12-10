@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="{{sys.locale}}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{data.page.fields.seo.title}}</title>
+    <meta name="description" content="{{data.page.fields.seo.description}}">
+  </head>
+  <body>
+    <main>
+      <div>
+        <p>{{data.page.fields.hero.eyebrow}}</p>
+        <h1>{{data.page.fields.title}}</h1>
+        <p>{{data.page.fields.hero.description}}</p>
+      </div>
+
+      <div>
+        <h2>{{data.page.fields.overview.heading}}</h2>
+        {{#data.page.fields.overview.paragraphs}}
+          <p>{{.}}</p>
+        {{/data.page.fields.overview.paragraphs}}
+      </div>
+
+      <div>
+        <h2>{{data.page.fields.translations.en.assetsHeading}}</h2>
+
+        {{#data.page.fields.assets}}
+          <h3>{{fields.title}}</h3>
+
+          {{#fields.media}}
+            <p>
+              <picture>
+                <img src="{{url}}" alt="{{alt}}" loading="lazy">
+              </picture>
+            </p>
+          {{/fields.media}}
+          {{^fields.media}}
+            <p>{{data.page.fields.translations.en.missingPreviewLabel}}</p>
+          {{/fields.media}}
+
+          <p>{{fields.description}}</p>
+          {{#fields.featured}}
+            <p><strong>{{data.page.fields.translations.en.featuredLabel}}</strong></p>
+          {{/fields.featured}}
+
+          <ul>
+            {{#fields.downloads}}
+              <li><a href="{{url}}">{{label}} ({{format}})</a></li>
+            {{/fields.downloads}}
+          </ul>
+        {{/data.page.fields.assets}}
+      </div>
+    </main>
+  </body>
+</html>
