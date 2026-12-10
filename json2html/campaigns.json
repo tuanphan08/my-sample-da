@@ -1,0 +1,256 @@
+{
+  "pages": [
+    {
+      "path": "/campaigns/demo-summer-launch",
+      "sys": {
+        "id": "demo-campaign-001",
+        "contentType": "campaignLandingPage",
+        "locale": "en-GB",
+        "status": "published"
+      },
+      "data": {
+        "page": {
+          "path": "/campaigns/demo-summer-launch",
+          "fields": {
+            "title": "Demo Summer Launch",
+            "seo": {
+              "title": "Summer Launch | Demo Asset Portal",
+              "description": "Explore fictional summer campaign materials for testing JSON2HTML."
+            },
+            "hero": {
+              "eyebrow": "Campaign collection",
+              "heading": "Bring the summer campaign to life",
+              "description": "Find summer campaign artwork for your next digital placement.",
+              "primaryCta": {
+                "label": "Browse assets",
+                "href": "#campaign-assets"
+              },
+              "secondaryCta": null
+            },
+            "brand": {
+              "name": "Demo Brand",
+              "markets": [
+                {
+                  "code": "GB",
+                  "label": "United Kingdom"
+                },
+                {
+                  "code": "NL",
+                  "label": "Netherlands"
+                }
+              ]
+            },
+            "overview": {
+              "heading": "About this collection",
+              "paragraphs": [
+                "This fictional summer collection demonstrates a nested response from a headless CMS.",
+                "The public landscape photograph is a placeholder, not actual campaign artwork."
+              ],
+              "guidance": [
+                {
+                  "heading": "Keep the layout consistent",
+                  "items": [
+                    "Use the supplied campaign artwork.",
+                    "Keep headlines separate from image descriptions."
+                  ]
+                }
+              ]
+            },
+            "assets": [
+              {
+                "sys": {
+                  "id": "demo-asset-001",
+                  "contentType": "imageAsset"
+                },
+                "fields": {
+                  "title": "Summer campaign key visual",
+                  "description": "A public landscape photograph standing in for fictional summer campaign artwork.",
+                  "featured": true,
+                  "media": {
+                    "fileName": "summer-placeholder.jpg",
+                    "mimeType": "image/jpeg",
+                    "url": "https://picsum.photos/id/1018/1200/800.jpg",
+                    "alt": "Green cliffs and a winding road beneath low clouds."
+                  },
+                  "tags": [
+                    "summer",
+                    "campaign",
+                    "digital"
+                  ],
+                  "localization": {
+                    "language": "en",
+                    "market": "GB",
+                    "availableLanguages": [
+                      "en",
+                      "nl"
+                    ]
+                  },
+                  "downloads": [
+                    {
+                      "label": "Download image",
+                      "format": "JPG",
+                      "url": "https://picsum.photos/id/1018/1200/800.jpg"
+                    },
+                    {
+                      "label": "Download layout guide",
+                      "format": "PDF",
+                      "url": "https://assets.example.com/demo/summer-layout-guide.pdf"
+                    }
+                  ]
+                }
+              }
+            ],
+            "translations": {
+              "en": {
+                "assetsHeading": "Campaign assets",
+                "featuredLabel": "Featured",
+                "missingPreviewLabel": "No preview available"
+              },
+              "nl": {
+                "assetsHeading": "Campagnemateriaal",
+                "featuredLabel": "Uitgelicht",
+                "missingPreviewLabel": "Geen voorbeeld beschikbaar"
+              }
+            },
+            "optionalNotice": null
+          }
+        },
+        "relatedCampaigns": [
+          {
+            "title": "Demo Autumn Collection",
+            "path": "/campaigns/demo-autumn-collection",
+            "available": true
+          },
+          {
+            "title": "Demo Winter Collection",
+            "path": "/campaigns/demo-winter-collection",
+            "available": false
+          }
+        ]
+      }
+    },
+    {
+      "path": "/campaigns/demo-autumn-collection",
+      "sys": {
+        "id": "demo-campaign-002",
+        "contentType": "campaignLandingPage",
+        "locale": "en-GB",
+        "status": "published"
+      },
+      "data": {
+        "page": {
+          "path": "/campaigns/demo-autumn-collection",
+          "fields": {
+            "title": "Demo Autumn Collection",
+            "seo": {
+              "title": "Autumn Collection | Demo Asset Portal",
+              "description": "Explore fictional autumn campaign guidance for testing JSON2HTML."
+            },
+            "hero": {
+              "eyebrow": "Campaign collection",
+              "heading": "Plan your next seasonal campaign",
+              "description": "Find implementation guidance for adapting the autumn collection across channels.",
+              "primaryCta": {
+                "label": "Browse assets",
+                "href": "#campaign-assets"
+              },
+              "secondaryCta": null
+            },
+            "brand": {
+              "name": "Demo Brand",
+              "markets": [
+                {
+                  "code": "GB",
+                  "label": "United Kingdom"
+                },
+                {
+                  "code": "NL",
+                  "label": "Netherlands"
+                }
+              ]
+            },
+            "overview": {
+              "heading": "About this collection",
+              "paragraphs": [
+                "This fictional autumn collection contains the implementation guide from the original sample.",
+                "The public landscape photograph is a placeholder preview, not a page from the guide."
+              ],
+              "guidance": [
+                {
+                  "heading": "Choose the appropriate format",
+                  "items": [
+                    "Use image files for digital placements.",
+                    "Use the guide for layout instructions."
+                  ]
+                }
+              ]
+            },
+            "assets": [
+              {
+                "sys": {
+                  "id": "demo-asset-002",
+                  "contentType": "documentAsset"
+                },
+                "fields": {
+                  "title": "Campaign implementation guide",
+                  "description": "Fictional instructions for adapting the autumn campaign across channels.",
+                  "featured": false,
+                  "media": {
+                    "fileName": "autumn-placeholder.jpg",
+                    "mimeType": "image/jpeg",
+                    "url": "https://picsum.photos/id/1015/1200/800.jpg",
+                    "alt": "A blue fjord surrounded by mountains and a rocky cliff."
+                  },
+                  "tags": [
+                    "autumn",
+                    "guidelines",
+                    "campaign"
+                  ],
+                  "localization": {
+                    "language": "en",
+                    "market": "GLOBAL",
+                    "availableLanguages": [
+                      "en"
+                    ]
+                  },
+                  "downloads": [
+                    {
+                      "label": "Download implementation guide",
+                      "format": "PDF",
+                      "url": "https://assets.example.com/demo/implementation-guide.pdf"
+                    }
+                  ]
+                }
+              }
+            ],
+            "translations": {
+              "en": {
+                "assetsHeading": "Campaign assets",
+                "featuredLabel": "Featured",
+                "missingPreviewLabel": "No preview available"
+              },
+              "nl": {
+                "assetsHeading": "Campagnemateriaal",
+                "featuredLabel": "Uitgelicht",
+                "missingPreviewLabel": "Geen voorbeeld beschikbaar"
+              }
+            },
+            "optionalNotice": null
+          }
+        },
+        "relatedCampaigns": [
+          {
+            "title": "Demo Summer Launch",
+            "path": "/campaigns/demo-summer-launch",
+            "available": true
+          },
+          {
+            "title": "Demo Winter Collection",
+            "path": "/campaigns/demo-winter-collection",
+            "available": false
+          }
+        ]
+      }
+    }
+  ]
+}
