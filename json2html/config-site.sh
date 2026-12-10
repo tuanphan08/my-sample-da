@@ -8,7 +8,7 @@ set -euo pipefail
 
 readonly ORG='tuanphan08'
 readonly SITE='my-sample-da'
-readonly BRANCH='main'
+readonly BRANCH='json2html'
 
 readonly CONFIG_URL="https://admin.hlx.page/config/${ORG}/sites/${SITE}/content.json"
 readonly OVERLAY_URL="https://json2html.adobeaem.workers.dev/${ORG}/${SITE}/${BRANCH}"
