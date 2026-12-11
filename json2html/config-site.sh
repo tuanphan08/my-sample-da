@@ -13,6 +13,7 @@ readonly BRANCH='json2html'
 readonly CONFIG_URL="https://admin.hlx.page/config/${ORG}/sites/${SITE}/content.json"
 readonly OVERLAY_URL="https://json2html.adobeaem.workers.dev/${ORG}/${SITE}/${BRANCH}"
 readonly JSON2HTML_CONFIG_URL="https://json2html.adobeaem.workers.dev/config/${ORG}/${SITE}/${BRANCH}"
+readonly DA_SOURCE_URL="https://admin.da.live/source/${ORG}/${SITE}/json2html"
 
 usage() {
   cat <<'EOF'
@@ -21,6 +22,8 @@ Usage: config-site.sh --get|--add|--remove [ 'Bearer TOKEN' ]
        config-site.sh --get-json2html-config [ 'Bearer TOKEN' ]
        config-site.sh --add-json2html-config <file> [ 'Bearer TOKEN' ]
        config-site.sh --remove-json2html-config <path> [ 'Bearer TOKEN' ]
+       config-site.sh --upload-content-json <file> [ 'Bearer TOKEN' ]
+       config-site.sh --get-content-json <filename> [ 'Bearer TOKEN' ]
 
   --get                         Print the current AEM content configuration.
   --add                         Preview and confirm adding the JSON2HTML overlay.
@@ -32,6 +35,8 @@ Usage: config-site.sh --get|--add|--remove [ 'Bearer TOKEN' ]
   --get-json2html-config         Print the saved JSON2HTML configuration array.
   --add-json2html-config FILE    Preview and confirm replacing that array from a file.
   --remove-json2html-config PATH Preview and confirm removing one exact path rule.
+  --upload-content-json FILE    Confirm uploading JSON to DA's json2html folder.
+  --get-content-json FILENAME   Print raw DA JSON; no local file is required.
   --help                        Show this help.
 
 Set AUTH_TOKEN to the complete 'Bearer TOKEN' value, or supply it as an
@@ -41,6 +46,8 @@ requires live:read/write.
 Unpreview requires preview:read/delete; unpublish requires live:read/delete.
 Deleting content whose source still exists may also require the corresponding
 preview:delete-forced or live:delete-forced permission.
+DA uploads and forwarded DA source reads use the same AUTH_TOKEN and require
+DA write/read access. The credential must be valid for both DA and AEM.
 Requires curl and jq. Configuration JSON is written to stdout; status goes
 to stderr. A different existing overlay is never overwritten or removed.
 Changes require an interactive terminal. A dry-run diff (site changes/removal) or
@@ -49,14 +56,17 @@ applies changes; the default is no. Site changes and rule removal require diff.
 Rule removal refuses duplicate path matches or removal of the last rule.
 JSON2HTML reads on non-main branches may fall back to the main configuration.
 All four page actions derive pages from static HTTPS collection endpoints with
-arrayKey, pathKey, and path rules. Configured source headers are used, but
-AUTH_TOKEN is never forwarded to the hosted JSON endpoint. Dynamic endpoints,
-pathRegex rules, and forwardHeaders are not supported for page enumeration.
+arrayKey, pathKey, and path rules. Configured source headers are used.
+forwardHeaders may contain Authorization, which forwards AUTH_TOKEN only to
+this site's DA Source API. Other forwarded headers, dynamic endpoints, and
+pathRegex rules are not supported for page enumeration.
 Publish does not automatically preview pages first. Successful page operations
 are checked through AEM status and persisted Markdown. Batches are not atomic:
 if one page fails, earlier page operations are not rolled back.
 Unpreview removes only preview content; unpublish removes only published content.
 Neither removes the hosted JSON, GitHub template, or JSON2HTML configuration.
+Uploads preserve the JSON structure and use the input filename under
+json2html/. They verify the stored raw JSON through the DA Source API.
 EOF
 }
 
@@ -68,6 +78,7 @@ fail() {
 action=''
 config_file=''
 rule_path=''
+json_file=''
 auth_token="${AUTH_TOKEN:-}"
 
 while [[ $# -gt 0 ]]; do
@@ -88,6 +99,13 @@ while [[ $# -gt 0 ]]; do
       [[ $# -ge 2 && "$2" == /* ]] || fail '--remove-json2html-config requires an exact configured path starting with /.'
       action='remove-json2html-config'
       rule_path="$2"
+      shift
+      ;;
+    --upload-content-json|--get-content-json)
+      [[ -z "$action" ]] || fail 'Choose exactly one action.'
+      [[ $# -ge 2 && "$2" != --* ]] || fail "$1 requires a JSON filename."
+      action="${1#--}"
+      json_file="$2"
       shift
       ;;
     'Bearer '*)
@@ -126,6 +144,16 @@ fi
 if [[ "$action" == 'add-json2html-config' ]]; then
   [[ -f "$config_file" && -r "$config_file" ]] || fail 'The JSON2HTML configuration file must exist and be readable.'
 fi
+if [[ "$action" == 'upload-content-json' || "$action" == 'get-content-json' ]]; then
+  if [[ "$action" == 'upload-content-json' ]]; then
+    [[ -f "$json_file" && -r "$json_file" ]] || fail 'The JSON file must exist and be readable.'
+  fi
+  json_name="${json_file##*/}"
+  [[ "$json_name" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*\.json$ ]] \
+    || fail 'The content filename must end in .json and contain only letters, numbers, dots, underscores, or dashes.'
+  request_url="${DA_SOURCE_URL}/${json_name}"
+  request_service='DA'
+fi
 
 umask 077
 work_dir="$(mktemp -d "${TMPDIR:-/tmp}/config-site.XXXXXX")"
@@ -142,10 +170,12 @@ source_headers="$work_dir/source-headers.txt"
 page_items="$work_dir/page-items.jsonl"
 pages_file="$work_dir/pages.json"
 plan_file="$work_dir/plan.json"
+response_headers="$work_dir/response-headers.txt"
 
 cleanup() {
   rm -f "$current" "$updated" "$response" "$verified" "$before_preview" "$after_preview"
   rm -f "$rules_file" "$rule_file" "$source_file" "$source_headers" "$page_items" "$pages_file" "$plan_file"
+  rm -f "$response_headers"
   rmdir "$work_dir"
 }
 
@@ -237,6 +267,51 @@ has_our_overlay() {
     '.overlay.url == $url and .overlay.type == "markup"' "$1" >/dev/null
 }
 
+read_content_json() {
+  request GET "$verified" --dump-header "$response_headers"
+  local content_type
+  content_type="$(awk '
+    tolower($1) == "content-type:" { value = tolower($2); sub(/[;\r].*$/, "", value) }
+    END { print value }
+  ' "$response_headers")"
+  [[ "$content_type" == 'application/json' ]] \
+    || fail 'DA content read-back did not have application/json MIME type.'
+  jq -e -s 'length == 1' "$verified" >/dev/null \
+    || fail 'DA did not return exactly one valid JSON document.'
+}
+
+if [[ "$action" == 'get-content-json' ]]; then
+  read_content_json
+  cat "$verified"
+  exit 0
+fi
+
+if [[ "$action" == 'upload-content-json' ]]; then
+  jq -s 'if length == 1 then .[0] else error("Expected one JSON document.") end' \
+    "$json_file" > "$updated" \
+    || fail 'Invalid JSON upload file. No changes were sent.'
+  printf 'Dry run: --upload-content-json would POST multipart/form-data to %s\nFile: %s (application/json)\nPayload:\n' \
+    "$request_url" "$json_name" >&2
+  cat "$updated" >&2
+  confirm_change
+
+  request POST "$response" \
+    --form "data=@${updated};type=application/json;filename=${json_name}"
+  jq -e -s --arg suffix "/${ORG}/${SITE}/json2html/${json_name}" '
+    length == 1 and (.[0].source.contentUrl |
+      type == "string" and startswith("https://") and endswith($suffix))
+  ' "$response" >/dev/null \
+    || fail 'DA upload was sent, but the returned source metadata did not match the upload filename.'
+  read_content_json
+  jq -e -s --slurpfile expected "$updated" \
+    'length == 1 and .[0] == $expected[0]' "$verified" >/dev/null \
+    || fail 'DA upload was sent, but the stored JSON did not match the confirmed payload.'
+
+  printf 'DA JSON upload completed and verified: %s\n' "$request_url" >&2
+  jq . "$response"
+  exit 0
+fi
+
 if [[ "$action" == 'preview' || "$action" == 'publish' ||
       "$action" == 'unpreview' || "$action" == 'unpublish' ]]; then
   request GET "$current"
@@ -244,6 +319,7 @@ if [[ "$action" == 'preview' || "$action" == 'publish' ||
   jq -e 'length > 0' "$current" >/dev/null || fail 'No JSON2HTML rules are configured.'
   jq -c '.[]' "$current" > "$rules_file"
   : > "$page_items"
+  forward_authorization=false
 
   while IFS= read -r rule; do
     printf '%s\n' "$rule" > "$rule_file"
@@ -253,20 +329,40 @@ if [[ "$action" == 'preview' || "$action" == 'publish' ||
       (.pathKey | type == "string" and length > 0) and
       (.path | type == "string" and startswith("/")) and
       (.pathRegex == null) and
-      ((.forwardHeaders // []) | type == "array" and length == 0) and
+      ((.forwardHeaders // []) | type == "array" and
+        all(.[]; type == "string" and ascii_downcase == "authorization")) and
       ((.headers // {}) | type == "object" and
         all(to_entries[];
           (.key | test("^[A-Za-z0-9-]+$")) and
           (.value | type == "string" and (test("[\\r\\n]") | not))))
     ' "$rule_file" >/dev/null \
-      || fail 'Page enumeration requires static HTTPS endpoints, arrayKey/pathKey, path rules, and valid source headers; pathRegex/forwardHeaders are unsupported.'
+      || fail 'Page enumeration requires static HTTPS endpoints, arrayKey/pathKey, path rules, and valid source headers; only Authorization forwarding is supported.'
 
     endpoint="$(jq -r '.endpoint' "$rule_file")"
-    jq -r '(.headers // {}) | to_entries[] | "\(.key): \(.value)"' "$rule_file" > "$source_headers"
+    rule_forward_authorization=false
+    if jq -e '(.forwardHeaders // []) | any(.[]; ascii_downcase == "authorization")' "$rule_file" >/dev/null; then
+      case "$endpoint" in
+        "${DA_SOURCE_URL}/"*)
+          rule_forward_authorization=true
+          forward_authorization=true
+          ;;
+        *)
+          fail 'Refusing to forward AUTH_TOKEN outside this site DA Source API json2html folder.'
+          ;;
+      esac
+    fi
+    jq -r --argjson forwarding "$rule_forward_authorization" '
+      (.headers // {}) | to_entries[] |
+      select(($forwarding | not) or (.key | ascii_downcase) != "authorization") |
+      "\(.key): \(.value)"
+    ' "$rule_file" > "$source_headers"
     source_args=(--header 'Accept: application/json')
     while IFS= read -r header; do
       source_args+=(--header "$header")
     done < "$source_headers"
+    if [[ "$rule_forward_authorization" == true ]]; then
+      source_args+=(--header "Authorization: $auth_token")
+    fi
     : > "$source_file"
     if ! curl --fail-with-body --silent --show-error \
       "${source_args[@]}" --output "$source_file" "$endpoint"; then
@@ -335,9 +431,16 @@ if [[ "$action" == 'preview' || "$action" == 'publish' ||
   jq -r '.[]' "$pages_file" > "$page_items"
   request_service='AEM'
   completed=0
+  request_page() {
+    if [[ "$forward_authorization" == true ]]; then
+      request "$@" --header "x-content-source-authorization: $auth_token"
+    else
+      request "$@"
+    fi
+  }
   while IFS= read -r page; do
     request_url="${page_api}${page}"
-    if ! request "$page_method" "$response" || ! request GET "$verified"; then
+    if ! request_page "$page_method" "$response" || ! request GET "$verified"; then
       fail "--${action} failed for ${page} after ${completed} verified pages. Earlier operations are not rolled back."
     fi
     jq -e --arg page "$page" --arg partition "$partition" --argjson status "$expected_status" '
